@@ -1,0 +1,59 @@
+#!/bin/bash -l
+###############################################################################
+# SLURM: hBN | Equilibrium BSE and FixSymm
+###############################################################################
+#SBATCH --job-name=hBN_BSE
+#SBATCH --output=LOG/%x.%j.out
+#SBATCH --error=LOG/%x.%j.err
+#SBATCH --partition=c8
+#SBATCH --nodes=1
+#SBATCH --ntasks=16
+#SBATCH --cpus-per-task=2
+
+set -euo pipefail
+ulimit -l unlimited
+
+###############################################################################
+# Modules / environment (OpenMPI + UCX + PMIx, prun, LUMEN)
+###############################################################################
+module load gnu12/12.2.0 openmpi4/4.1.5 phdf5/1.14.0 netcdf/4.9.0 netcdf-fortran/4.6.0
+module load scalapack/2.2.2 fftw/3.3.10 openblas/0.3.21 petsc/3.22.0_s slepc/3.22.0_s
+module load libxc/5.2.3 pmix/4.2.9 prun/2.2
+
+export OMPI_MCA_pml="ucx"
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1}
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+
+YAMBO="/home/attaccalite/SOFTWARE/lumen/bin/yambo"
+P2Y="/home/attaccalite/SOFTWARE/lumen/bin/p2y"
+YPP_NL="/home/attaccalite/SOFTWARE/lumen/bin/ypp_nl"
+
+cd "$SLURM_SUBMIT_DIR"
+
+echo
+echo "Starting at        : $(date)"
+echo " Job name          : ${SLURM_JOB_NAME}"
+echo " Job ID            : ${SLURM_JOB_ID}"
+echo " Node list         : ${SLURM_NODELIST:-${SLURM_JOB_NODELIST}}"
+echo " MPI ranks         : ${SLURM_NTASKS}"
+echo " OMP threads/rank  : ${OMP_NUM_THREADS}"
+
+###############################################################################
+# One-time preparation (p2y, Yambo, Q1 BSE, FixSymm)
+###############################################################################
+echo "[$(date)] Converting the QE NSCF data and initializing Yambo..."
+"$P2Y" > LOG/p2y.out
+"$YAMBO" > LOG/setup.out
+
+echo "[$(date)] Solving the Q1 BSE with Lkind=full..."
+mkdir -p BSE LOG/BSE
+prun "$YAMBO" -F Inputs/BSE.in -J BSE -C LOG/BSE
+
+echo "[$(date)] Reducing the symmetries on a separate SAVE copy..."
+mkdir -p RT_setup
+cp -RL SAVE RT_setup/
+cd RT_setup
+"$YPP_NL" -F ../Inputs/FSypp.in
+mv -T FixSymm ../FS_TDSHF
+
+echo "Finished at        : $(date)"

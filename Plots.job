@@ -1,0 +1,43 @@
+#!/bin/bash -l
+###############################################################################
+# SLURM: hBN | SHG plots
+###############################################################################
+#SBATCH --job-name=hBN_Plots
+#SBATCH --output=LOG/%x.%j.out
+#SBATCH --error=LOG/%x.%j.err
+#SBATCH --partition=c8
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+
+set -euo pipefail
+ulimit -l unlimited
+
+###############################################################################
+# Modules / environment (Python, NumPy, Matplotlib)
+###############################################################################
+export OMPI_MCA_pml="ucx"
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1}
+export OPENBLAS_NUM_THREADS=$OMP_NUM_THREADS MKL_NUM_THREADS=$OMP_NUM_THREADS
+export PATH="/home/pillai/miniconda3/envs/yambo-lelphc/bin:$PATH"
+export MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+cd "$SLURM_SUBMIT_DIR"
+
+echo
+echo "Starting at        : $(date)"
+echo " Job name          : ${SLURM_JOB_NAME}"
+echo " Job ID            : ${SLURM_JOB_ID}"
+echo " Node list         : ${SLURM_NODELIST:-${SLURM_JOB_NODELIST}}"
+echo " MPI ranks         : ${SLURM_NTASKS}"
+echo " OMP threads/rank  : ${OMP_NUM_THREADS}"
+
+###############################################################################
+# Figures from the saved spectra
+###############################################################################
+echo "[$(date)] Plotting the susceptibility and exciton contributions..."
+python3 Plots/plot_chi.py
+python3 Plots/plot_X.py
+python3 Plots/plot_mathcal_X.py
+
+echo "Finished at        : $(date)"

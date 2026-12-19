@@ -1,0 +1,42 @@
+#!/bin/bash -l
+###############################################################################
+# SLURM: hBN | Exciton-resolved SHG
+###############################################################################
+#SBATCH --job-name=hBN_ExcANL
+#SBATCH --output=LOG/%x.%j.out
+#SBATCH --error=LOG/%x.%j.err
+#SBATCH --partition=c8
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+
+set -euo pipefail
+ulimit -l unlimited
+
+###############################################################################
+# Modules / environment (Python, YamboPy, NumPy, SciPy, netCDF4)
+###############################################################################
+export OMPI_MCA_pml="ucx"
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1}
+export OPENBLAS_NUM_THREADS=$OMP_NUM_THREADS MKL_NUM_THREADS=$OMP_NUM_THREADS
+export PATH="/home/pillai/miniconda3/envs/yambo-lelphc/bin:$PATH"
+export PYTHONPATH="/home/pillai/my_codes/yambopy-fl-analysis:${PYTHONPATH:-}"
+export MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+cd "$SLURM_SUBMIT_DIR"
+
+echo
+echo "Starting at        : $(date)"
+echo " Job name          : ${SLURM_JOB_NAME}"
+echo " Job ID            : ${SLURM_JOB_ID}"
+echo " Node list         : ${SLURM_NODELIST:-${SLURM_JOB_NODELIST}}"
+echo " MPI ranks         : ${SLURM_NTASKS}"
+echo " OMP threads/rank  : ${OMP_NUM_THREADS}"
+
+###############################################################################
+# Q1 basis alignment and optical decomposition
+###############################################################################
+echo "[$(date)] Analyzing all 64 Floquet records..."
+python3 scripts/FLQ_Scan.py
+
+echo "Finished at        : $(date)"

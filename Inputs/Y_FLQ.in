@@ -33,7 +33,7 @@ DIP_CPU= ""
 DIP_ROLEs= ""
 OSCLL_CPU= ""                    # [PARALLEL] CPUs for each role
 OSCLL_ROLEs= ""                  # [PARALLEL] CPUs roles (k,b)
-FFTGvecs=  7255            RL    # [FFT] Plane-waves
+FFTGvecs=  5733            RL    # [FFT] Plane-waves
 % NLBands
  1 | 8 |
 %
@@ -63,8 +63,8 @@ COLLCut= 0.500000E-3             # [SC,RT] Cutoff on the collisions, 0=full 1=no
 #EvalCurrent                   # [NL] Evaluate the current
 #InducedField                  # [RT] Include induced field in coupling and current
 Gauge= "length"                  # [BSE/X] Gauge (length|velocity)
-HARRLvcs=  44217           RL    # [HA] Hartree     RL components
-EXXRLvcs=  44217           RL    # [XX] Exchange    RL components
+HARRLvcs=  36281           RL    # [HA] Hartree     RL components
+EXXRLvcs=  36281           RL    # [XX] Exchange    RL components
 CORRLvcs= 5000 mHa
 GfnQPdb= "none"
 GfnQP_INTERP_NN= 1               # [EXTQP G] Interpolation neighbours (NN mode)
@@ -84,7 +84,7 @@ GfnQP_Wc_E= 0.000000       eV    # [EXTQP G] W Energy reference  (conduction)
  0.000000 | 0.000000 | 0.000000 |        # [EXTQP G] W parameters  (conduction) eV| 1 |eV^-1
 %
 GfnQP_Wc_dos= 0.000000     eV    # [EXTQP G] W dos pre-factor  (conduction)
-Field1_Freq= 9.810344827586 eV
+Field1_Freq= @PUMP_EV@ eV
 Field1_Int= 1000.0 kWLm2
 Field1_Width= 0.0 fs
 Field1_Chirp= 0.000000     fs    # [RT Field1] Width

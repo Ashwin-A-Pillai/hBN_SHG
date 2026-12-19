@@ -1,0 +1,60 @@
+#!/bin/bash -l
+###############################################################################
+# SLURM: hBN | TD-HSEX real-time response
+###############################################################################
+#SBATCH --job-name=hBN_TDSHF
+#SBATCH --output=LOG/%x.%j.out
+#SBATCH --error=LOG/%x.%j.err
+#SBATCH --partition=c8
+#SBATCH --nodes=1
+#SBATCH --ntasks=16
+#SBATCH --cpus-per-task=2
+
+set -euo pipefail
+ulimit -l unlimited
+
+###############################################################################
+# Modules / environment (OpenMPI + UCX + PMIx, prun, LUMEN)
+###############################################################################
+module load gnu12/12.2.0 openmpi4/4.1.5 phdf5/1.14.0 netcdf/4.9.0 netcdf-fortran/4.6.0
+module load scalapack/2.2.2 fftw/3.3.10 openblas/0.3.21 petsc/3.22.0_s slepc/3.22.0_s
+module load libxc/5.2.3 pmix/4.2.9 prun/2.2
+
+export OMPI_MCA_pml="ucx"
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1}
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export PATH="/home/pillai/miniconda3/envs/yambo-lelphc/bin:$PATH"
+export PYTHONPATH="/home/pillai/my_codes/yambopy-fl-analysis:${PYTHONPATH:-}"
+export MPLBACKEND=Agg PYTHONUNBUFFERED=1
+
+YNL="/home/attaccalite/SOFTWARE/lumen/bin/yambo_nl"
+
+cd "$SLURM_SUBMIT_DIR"
+
+echo
+echo "Starting at        : $(date)"
+echo " Job name          : ${SLURM_JOB_NAME}"
+echo " Job ID            : ${SLURM_JOB_ID}"
+echo " Node list         : ${SLURM_NODELIST:-${SLURM_JOB_NODELIST}}"
+echo " MPI ranks         : ${SLURM_NTASKS}"
+echo " OMP threads/rank  : ${OMP_NUM_THREADS}"
+
+###############################################################################
+# Field-reduced setup, collisions and nonlinear propagation
+###############################################################################
+echo "[$(date)] Initializing the field-reduced SAVE..."
+cd FS_TDSHF
+"$YNL" > ../LOG/setup_nl.out
+
+echo "[$(date)] Building the collision kernel..."
+mkdir -p COL NL
+prun "$YNL" -F ../Inputs/COL.in -J COL -C COL
+
+echo "[$(date)] Running the 203-frequency real-time sweep..."
+prun "$YNL" -F ../Inputs/YNL.in -J NL,COL -C NL
+
+cd ..
+echo "[$(date)] Extracting the real-time second harmonic..."
+python3 scripts/FLQ_RT.py
+
+echo "Finished at        : $(date)"

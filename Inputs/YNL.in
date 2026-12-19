@@ -27,33 +27,33 @@ DBsFRAGpm= "none"                # [IO] Space-separated list of +DB to FRAG and 
 PAR_def_mode= "balanced"         # [PARALLEL] Default distribution mode ("balanced"/"memory"/"workload"/"KQmemory")
 BZINDX_CPU= ""                   # [PARALLEL] CPUs for each role
 BZINDX_ROLEs= ""                 # [PARALLEL] CPUs roles (k)
-NL_CPU= "1 8"
+NL_CPU= "16 1"
 NL_ROLEs= "w k"
 DIP_CPU= ""
 DIP_ROLEs= ""
 OSCLL_CPU= ""                    # [PARALLEL] CPUs for each role
 OSCLL_ROLEs= ""                  # [PARALLEL] CPUs roles (k,b)
-FFTGvecs=  7255            RL    # [FFT] Plane-waves
+FFTGvecs=  5733            RL    # [FFT] Plane-waves
 % NLBands
  1 | 8 |
 %
 NLverbosity= "high"              # [NL] Verbosity level (low | high)
 NLstep= 0.0025 fs
-NLtime= -1.0 fs
+NLtime= -1.00000 fs
 NLintegrator= "CRANKNIC"
-NLCorrelation= "IPA"
+NLCorrelation= "SEX"
 NLLrcAlpha= 0.000000
 #TestOSCLL                     # [NL] Test Oscillators vs Full Collisions [for testing purposes]
 #NoUseSymm                     # [NL] Do not use residual-symms for polar/current (def false)
-NLStepDiv
-% IOtime
- 2.000000 | 5.000000 | 0.100000 |  fs    # [RT] Time between two consecutive I/O (CARRIERs - GF/WF - OUTPUT)
+% NLEnRange
+ 0.50 | 10.5 | eV
 %
-% IOCachetime
- 0.000000 | 2.000000 |         fs    # [RT] Time between two consecutive (caching - I/O) of OBSERVABLES
+NLEnSteps= 203
+% NLrotaxis
+ 0.000000 | 0.000000 | 0.000000 |        # [NL] Rotation axis (for the loop on angles NLAngSteps/=0)
 %
-#SaveVbhistory                 # [RT] Save the history of the wave-functions function
-FLOrder= 4
+NLAngSteps=0                     # [NL] Angular steps (if NLAngSteps/=0 field versor will be ignored)
+NLMaxAng= 360.0000               # [NL] Max angle in degree (default 360 degree)
 NLDamping= 0.2 eV
 RADLifeTime=-1.000000      fs    # [RT] Radiative life-time (if negative RADLifeTime=Phase_LifeTime)
 #UseDipoles                    # [NL] Use Covariant Dipoles (just for test purpose)
@@ -63,8 +63,8 @@ COLLCut= 0.500000E-3             # [SC,RT] Cutoff on the collisions, 0=full 1=no
 #EvalCurrent                   # [NL] Evaluate the current
 #InducedField                  # [RT] Include induced field in coupling and current
 Gauge= "length"                  # [BSE/X] Gauge (length|velocity)
-HARRLvcs=  44217           RL    # [HA] Hartree     RL components
-EXXRLvcs=  44217           RL    # [XX] Exchange    RL components
+HARRLvcs=  36281           RL    # [HA] Hartree     RL components
+EXXRLvcs=  36281           RL    # [XX] Exchange    RL components
 CORRLvcs= 5000 mHa
 GfnQPdb= "none"
 GfnQP_INTERP_NN= 1               # [EXTQP G] Interpolation neighbours (NN mode)
@@ -84,7 +84,7 @@ GfnQP_Wc_E= 0.000000       eV    # [EXTQP G] W Energy reference  (conduction)
  0.000000 | 0.000000 | 0.000000 |        # [EXTQP G] W parameters  (conduction) eV| 1 |eV^-1
 %
 GfnQP_Wc_dos= 0.000000     eV    # [EXTQP G] W dos pre-factor  (conduction)
-Field1_Freq= 10.450740009280 eV
+Field1_Freq= 0.100000      eV    # [RT Field1] Frequency
 Field1_Int= 1000.0 kWLm2
 Field1_Width= 0.0 fs
 Field1_Chirp= 0.000000     fs    # [RT Field1] Width
