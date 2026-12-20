@@ -95,28 +95,26 @@ The SCF and NSCF inputs are provided in [`Inputs/`](./Inputs/), with the norm-co
 
 After completing the SCF and NSCF calculations using the supplied inputs, use the resulting `hBN.save/` directory as the working directory for Floquet analysis. Place the repository's SLURM jobs, `Inputs/`, `CSV/`, `scripts/` and `Plots/` directories in `hBN.save/`. Ensure that `LOG/` exists before submitting the jobs.
 
-### Updating the BSE Band Ranges from the NSCF Output
+### Updating the Reciprocal-Space Parameters
 
-To include all NSCF bands in the dipole and screening calculations, run the following Bash commands before submitting `BSE.job`. The supplied NSCF calculation gives 80 Kohn–Sham states.
+For the supplied unshifted hBN mesh, the 10 irreducible k points correspond to 10 screening q points. The following Bash commands use this count for `QpntsRXs` and the dense-grid count (36,281 G-vectors) for the exchange and Hartree cutoffs. They edit the four inputs in place.
 
 ```bash
 export FROM="/path/to/nscf.out"
-export TO="/path/to/somewhere/hBN.save/Inputs/BSE.in"
+export TO="/path/to/hBN.save/Inputs"
 
-NBND=$(grep -m1 'number of Kohn-Sham states' "$FROM" | awk '{print $NF}')
-
-if [[ $NBND =~ ^[1-9][0-9]*$ ]]; then
-    sed -E -i.bak "/^%[[:space:]]+(DipBands|BndsRnXs)[[:space:]]*$/ {
-        n
-        s/^([[:space:]]*1[[:space:]]*[|][[:space:]]*)[0-9]+/\1${NBND}/
-    }" "$TO"
-    grep -A1 -E '^%[[:space:]]+(DipBands|BndsRnXs)' "$TO"
-else
-    echo "No valid band count found in $FROM" >&2
-fi
+NK=$(grep -m1 'number of k points' "$FROM" | awk '{print $NF}')
+NG=$(grep -m1 -E 'Dense +grid:' "$FROM" | awk '{print $3}')
+sed -Ei "/^% QpntsRXs/{n;s/[0-9]+ *[|] *$/${NK:?} |/;}" "$TO/BSE.in"
+sed -Ei "s/^(BSENGexx|HARRLvcs|EXXRLvcs)= *[0-9]+/\1= ${NG:?}/" "$TO"/{BSE,COL,YNL,Y_FLQ}.in
 ```
 
-The command saves the original input as `BSE.in.bak` and displays the updated ranges. The active excitonic basis (`BSEBands`) remains unchanged at bands 1–8.
+The optical BSE remains at Q1. For the first run, retain `FFTGvecs = 5733 RL` in all four inputs. LUMEN reports this value in `r_setup` after symmetry rotation. If a matching equilibrium report is available, the following commands extract the final value and update all four files.
+
+```bash
+FFT=$(awk '/WF G-vectors|Increasing wf_ng from/ {n=$NF} END {print n}' "$TO/../r_setup")
+sed -Ei "s/^FFTGvecs= *[0-9]+/FFTGvecs= ${FFT:?}/" "$TO"/{BSE,COL,YNL,Y_FLQ}.in
+```
 
 ---
 
