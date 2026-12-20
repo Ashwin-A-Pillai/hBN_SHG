@@ -95,6 +95,29 @@ The SCF and NSCF inputs are provided in [`Inputs/`](./Inputs/), with the norm-co
 
 After completing the SCF and NSCF calculations using the supplied inputs, use the resulting `hBN.save/` directory as the working directory for Floquet analysis. Place the repository's SLURM jobs, `Inputs/`, `CSV/`, `scripts/` and `Plots/` directories in `hBN.save/`. Ensure that `LOG/` exists before submitting the jobs.
 
+### Updating the BSE Band Ranges from the NSCF Output
+
+To include all NSCF bands in the dipole and screening calculations, run the following Bash commands before submitting `BSE.job`. The supplied NSCF calculation gives 80 Kohn–Sham states.
+
+```bash
+export FROM="/path/to/nscf.out"
+export TO="/path/to/somewhere/hBN.save/Inputs/BSE.in"
+
+NBND=$(grep -m1 'number of Kohn-Sham states' "$FROM" | awk '{print $NF}')
+
+if [[ $NBND =~ ^[1-9][0-9]*$ ]]; then
+    sed -E -i.bak "/^%[[:space:]]+(DipBands|BndsRnXs)[[:space:]]*$/ {
+        n
+        s/^([[:space:]]*1[[:space:]]*[|][[:space:]]*)[0-9]+/\1${NBND}/
+    }" "$TO"
+    grep -A1 -E '^%[[:space:]]+(DipBands|BndsRnXs)' "$TO"
+else
+    echo "No valid band count found in $FROM" >&2
+fi
+```
+
+The command saves the original input as `BSE.in.bak` and displays the updated ranges. The active excitonic basis (`BSEBands`) remains unchanged at bands 1–8.
+
 ---
 
 ## 4. Running the Calculations
